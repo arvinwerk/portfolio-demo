@@ -1,6 +1,6 @@
 # Deploy
 
-`output: "standalone"` produces one Node server without the full `node_modules`. The Dockerfile also copies `public/`, `.next/static/`, and `content/`. The page and the chat read `content/` from disk on each request, so that directory is in the image.
+`output: "standalone"` produces one Node server without the full `node_modules`. The Dockerfile also copies `public/`, `.next/static/`, and `content/`. Site images live in `content/images/`, so `public/` may be empty. The pack step still writes that directory into the release. The page and the chat read `content/` from disk on each request, so that directory is in the image.
 
 ```bash
 cp .env.example .env

@@ -16,10 +16,12 @@ runs:
     - name: Pack release
       shell: bash
       run: |
-        mkdir -p release/.next
+        mkdir -p release/.next release/public
         cp -a .next/standalone/. release/
         cp -a .next/static release/.next/static
-        cp -a public release/public
+        if [ -d public ]; then
+          cp -a public/. release/public/
+        fi
         cp -a content release/content
         cp -a qwen release/qwen
         tar -C release -cJf portfolio.tar.xz .

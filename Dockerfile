@@ -13,6 +13,9 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
+# Site images live in content/images. Keep an empty public/ so the runner
+# copy still succeeds after that directory left the repository.
+RUN mkdir -p public
 RUN pnpm build \
   && test -f .next/standalone/server.js \
   && test -f content/personal.json \
