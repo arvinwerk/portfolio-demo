@@ -56,7 +56,7 @@ AI_BASE_URL=http://127.0.0.1:11434/v1
 AI_API_KEY=
 ```
 
-`pnpm qwen` starts Ollama when it is not already running, and creates the model `qwen` from `qwen/Modelfile`. The first run downloads `qwen2.5:3b`, about 1.9 GB. The chat needs that runtime to answer. Put your own secret in `AI_API_KEY`. That value signs the conversation and is not sent to the model. The page works without a model or a key. The chat then says that the model and the key have to be set.
+`pnpm qwen` starts Ollama when it is not already running, and creates the model `qwen` from `qwen/Modelfile`. The first run downloads `qwen2.5:0.5b`, about 400 MB. The chat needs that runtime to answer. Put your own secret in `AI_API_KEY`. That value signs the conversation and is not sent to the model. The page works without a model or a key. The chat then says that the model and the key have to be set.
 
 ## Read on
 

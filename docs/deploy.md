@@ -11,7 +11,7 @@ The site listens on `127.0.0.1:3000`. Compose sets `AI_MODEL=qwen` and `AI_BASE_
 
 ## Production
 
-On the VPS the site runs as the standalone archive from the deploy, not through Compose. The archive includes `qwen/`, so `sh qwen/start.sh` can create the model there. The chat reads `recruiter.txt` from `CONTENT_DIR/rag` when that variable is set. `deploy/portfolio.service` keeps the process on `127.0.0.1:3000`.
+On the VPS the site runs as the standalone archive from the deploy, not through Compose. The archive includes `qwen/`, so `sh qwen/start.sh` can create the model there. Production `~/portfolio/.env` must set `AI_MODEL=qwen`. Another name is refused by Ollama, and the visitor then sees that the answer failed. The chat reads `recruiter.txt` from `CONTENT_DIR/rag` when that variable is set. `deploy/portfolio.service` keeps the process on `127.0.0.1:3000`.
 
 Nginx sits in front. `deploy/ssl` writes that vhost, sets `X-Real-IP`, and leaves `/api/chat` unbuffered. Port 80 redirects to HTTPS and keeps serving `/.well-known/acme-challenge/`. Without `SITE_ADDRESS`, Certbot requests a certificate for the public IPv4 address. That certificate lasts six days. Certbot's timer renews it and reloads Nginx. With `SITE_ADDRESS` set to a hostname that points at this machine, the certificate is issued for that name. `CERTBOT_EMAIL` is the address for the expiry notice.
 
