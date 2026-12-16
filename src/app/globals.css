@@ -205,5 +205,39 @@
     html {
       scroll-behavior: auto;
     }
+
+    .chat-window,
+    .chat-launcher {
+      animation: none;
+    }
+  }
+
+  .chat-window {
+    animation: chat-rise 280ms ease-out;
+  }
+
+  .chat-launcher {
+    animation: chat-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes chat-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes chat-pulse {
+    0%,
+    100% {
+      box-shadow: 0 12px 28px -16px rgb(36 16 18 / 0.38);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgb(157 28 36 / 0.22), 0 12px 28px -16px rgb(36 16 18 / 0.38);
+    }
   }
 }

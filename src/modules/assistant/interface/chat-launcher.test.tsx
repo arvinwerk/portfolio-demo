@@ -8,7 +8,7 @@ describe("ChatLauncher", () => {
     window.addEventListener("portfolio-chat-open", heard);
     render(<ChatLauncher />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stel een vraag" }));
 
     expect(heard).toHaveBeenCalledOnce();
     window.removeEventListener("portfolio-chat-open", heard);

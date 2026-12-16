@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ACQUAINTANCE_QUESTION, RECRUITER_PROMPT } from "../domain/visitor-door";
+import { ACQUAINTANCE_QUESTION, RECRUITER_PROMPT, WINDOW_INTRO, WINDOW_TITLE } from "../domain/visitor-door";
 
 const chat = vi.hoisted(() => ({
   sendMessage: vi.fn(),
@@ -37,20 +37,28 @@ describe("ChatWidget", () => {
     chat.messages = [];
   });
 
-  it("opent op drie deuren en stuurt de woorden van een recruiter", () => {
-    render(<ChatWidget />);
+  it("opent meteen met een vraag in het venster", () => {
+    const { container } = render(<ChatWidget />);
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
-
-    const dialog = screen.getByRole("dialog", { name: "Chat" });
+    const dialog = screen.getByRole("dialog", { name: WINDOW_TITLE });
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByText("Hoe kom je hier binnen?")).toBeInTheDocument();
-    expect(screen.getByText("Het model antwoordt vanuit het demoprofiel.")).toBeInTheDocument();
-    expect(screen.getByText("Zeg de stack. Ik zeg of die erin zit.")).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Bericht" })).not.toBeInTheDocument();
+    expect(dialog).toHaveAttribute("aria-modal", "false");
+    expect(dialog.className).not.toContain("inset-0");
+    expect(screen.getByText(WINDOW_INTRO)).toBeInTheDocument();
+    expect(screen.getByText("Hoi, ik ben Noor. Waar kan ik je mee helpen?")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Bericht" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ik zoek een developer" })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("");
+    expect(document.body.style.position).toBe("");
+    expect(document.body.style.paddingBottom).not.toBe("");
+    expect(container.querySelector(".bg-ink\\/60")).toBeNull();
+    expect(chat.sendMessage).not.toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Ik zoek iemand" }));
+  it("stuurt de woorden van een recruiter als vaardigheidsvraag", () => {
+    render(<ChatWidget />);
+    fireEvent.click(screen.getByRole("button", { name: "Ik zoek een developer" }));
+
     expect(screen.getByText(RECRUITER_PROMPT)).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Bericht" }), { target: { value: "Angular" } });
@@ -61,71 +69,40 @@ describe("ChatWidget", () => {
 
   it("vraagt voor een bekende meteen naar het huidige werk", () => {
     render(<ChatWidget />);
-    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ik ken Noor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ik ken Noor al" }));
 
-    expect(screen.getByText("Je wilt vast weten waar ik nu werk, en wat ik doe.")).toBeInTheDocument();
+    expect(screen.getByText("Ik vertel waar ik nu werk en wat ik doe.")).toBeInTheDocument();
     expect(chat.sendMessage).toHaveBeenCalledWith({ text: ACQUAINTANCE_QUESTION });
   });
 
-  it("geeft een onbekende een eerste indruk zonder verzoek", () => {
+  it("zet opnieuw beginnen terug naar de eerste groet", () => {
+    chat.messages = [{ id: "vraag", role: "user", parts: [{ type: "text", text: "Kun je ook Angular?" }] }];
     render(<ChatWidget />);
-    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ik liep binnen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ik zoek een developer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opnieuw beginnen" }));
 
-    expect(screen.getByText("Noor. Vraag gerust naar werk, opleiding of contact.")).toBeInTheDocument();
-    expect(chat.sendMessage).not.toHaveBeenCalled();
-  });
-
-  it("zet een andere ingang terug naar de deuren", () => {
-    render(<ChatWidget />);
-    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ik liep binnen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Andere ingang" }));
-
-    expect(screen.getByText("Hoe kom je hier binnen?")).toBeInTheDocument();
+    expect(screen.getByText("Hoi, ik ben Noor. Waar kan ik je mee helpen?")).toBeInTheDocument();
     expect(chat.setMessages).toHaveBeenCalledWith([]);
   });
 
-  it("opent de poster over de pagina en houdt het gesprek daarboven", () => {
-    const { container } = render(<ChatWidget />);
-    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
-
-    const poster = screen.getByRole("dialog", { name: "Chat" });
-    expect(poster.className).toContain("inset-0");
-    expect(screen.getByText("01")).toBeInTheDocument();
-    expect(screen.getByText("02")).toBeInTheDocument();
-    expect(screen.getByText("03")).toBeInTheDocument();
-    expect(screen.getByText("Zeg de stack. Ik zeg of die erin zit.")).toBeInTheDocument();
-    expect(screen.getByText("Waar ik nu werk, en wat ik doe.")).toBeInTheDocument();
-    expect(screen.getByText("Eén blik. Dan ken je me.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chat sluiten" })).toHaveClass("hidden");
-    expect(document.body.style.overflow).toBe("hidden");
-    expect(document.documentElement.style.overflow).toBe("hidden");
-    expect(document.body.style.position).toBe("fixed");
-    expect(container.querySelector(".bg-ink\\/60")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Ik ken Noor" }));
-
-    const conversation = screen.getByRole("dialog", { name: "Chat" });
-    expect(conversation.className).toContain("bg-paper");
-    expect(conversation.className).not.toContain("inset-0");
-    expect(container.querySelector(".bg-ink\\/60")).not.toBeNull();
-    expect(document.body.style.overflow).toBe("hidden");
-    expect(document.documentElement.style.overflow).toBe("hidden");
-
+  it("sluit het venster en nodigt daarna opnieuw uit", () => {
+    render(<ChatWidget />);
     fireEvent.click(screen.getByRole("button", { name: "Sluiten" }));
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.body.style.overflow).toBe("");
-    expect(document.documentElement.style.overflow).toBe("");
-    expect(document.body.style.position).toBe("");
+    expect(screen.getByText("Stel een vraag over dit profiel.")).toBeInTheDocument();
+    expect(document.body.style.paddingBottom).toBe("");
+    expect(document.documentElement.style.scrollPaddingBottom).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
+    expect(screen.getByRole("dialog", { name: WINDOW_TITLE })).toBeInTheDocument();
   });
 
-  it("opent de poster als de kop Chat stuurt", () => {
+  it("opent het venster als de kop de chat vraagt", () => {
     render(<ChatWidget />);
+    fireEvent.click(screen.getByRole("button", { name: "Sluiten" }));
     fireEvent(window, new Event("portfolio-chat-open"));
-    expect(screen.getByRole("dialog", { name: "Chat" })).toBeInTheDocument();
-    expect(screen.getByText("03")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: WINDOW_TITLE })).toBeInTheDocument();
   });
 
   it("toont een binnenkomend antwoord en kan de stream stoppen", () => {
@@ -133,8 +110,6 @@ describe("ChatWidget", () => {
     chat.messages = [{ id: "answer", role: "assistant", parts: [{ type: "text", text: "Ik ben" }] }];
 
     render(<ChatWidget />);
-    fireEvent.click(screen.getByRole("button", { name: "Chat openen" }));
-    fireEvent.click(screen.getByRole("button", { name: "Ik liep binnen" }));
 
     expect(screen.getByText("Ik ben")).toBeInTheDocument();
     expect(screen.getByText("Het antwoord komt binnen.")).toBeInTheDocument();

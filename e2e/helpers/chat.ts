@@ -5,6 +5,8 @@ export {
   ACQUAINTANCE_QUESTION,
   RECRUITER_PLACEHOLDER,
   RECRUITER_PROMPT,
+  WINDOW_INTRO,
+  WINDOW_TITLE,
   strangerPrompt,
 } from "../../src/modules/assistant/domain/visitor-door";
 
@@ -62,17 +64,17 @@ export async function mockChat(page: Page, respond: (route: Route) => Promise<vo
 }
 
 export async function openChat(page: Page) {
-  const opener = page.getByRole("button", { name: "Chat openen" });
-  if (await opener.isVisible()) {
-    await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Stel een vraag" });
+  if (!(await dialog.isVisible())) {
+    const opener = page.getByRole("button", { name: "Chat openen" });
+    if (await opener.isVisible()) {
+      await opener.click();
+    } else {
+      await page.getByRole("button", { name: "Stel een vraag", exact: true }).click();
+    }
   }
-  const dialog = page.getByRole("dialog", { name: "Chat" });
   await expect(dialog).toBeVisible();
-  const stranger = dialog.getByRole("button", { name: "Ik liep binnen" });
-  if (await stranger.isVisible()) {
-    await stranger.click();
-  }
-  await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeFocused();
+  await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeVisible();
   return dialog;
 }
 
