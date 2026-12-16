@@ -12,7 +12,7 @@ The page is a document. Personal details, skills, projects, and banners come fro
 
 The filter is URL state. `/?keywords=Angular&keywords=React#werk` is the selection. An empty selection shows everything. Several keywords are an OR filter, as in the old store. Unknown keywords drop out. The first response filters on the server. A click updates the list and leaves the viewport where it is: the client writes the same URL with `scroll: false`, and the back button stays in sync through `popstate`. The link points at `#werk`, so a full page load opens on the list.
 
-The chat is an island in the same app. The window at the bottom right talks only to `app/api/chat`. The key stays in the environment and signs the conversation. An answer about the person comes from the local model, using `content/rag/recruiter.txt`.
+The chat is an island in the same app. The window at the bottom right opens with the page, asks a question, and talks only to `app/api/chat`. The key stays in the environment and signs the conversation. An answer about the person comes from the local model, using `content/rag/recruiter.txt`.
 
 ```mermaid
 flowchart TD

@@ -10,13 +10,17 @@ export type DoorOpening = {
   question?: string;
 };
 
-export const DOOR_QUESTION = "Hoe kom je hier binnen?";
+export const WINDOW_TITLE = "Stel een vraag";
 
-export const RECRUITER_PROMPT = "Wat voor developer zoek je?";
+export const WINDOW_INTRO = "Antwoorden gaan over dit demoprofiel.";
 
-export const RECRUITER_PLACEHOLDER = "Bijvoorbeeld Angular en een rustig team";
+export const DOOR_QUESTION = "Hoe wil je beginnen?";
 
-export const ACQUAINTANCE_PROMPT = "Je wilt vast weten waar ik nu werk, en wat ik doe.";
+export const RECRUITER_PROMPT = "Welke vaardigheden of welk soort werk zoek je?";
+
+export const RECRUITER_PLACEHOLDER = "Bijvoorbeeld Angular";
+
+export const ACQUAINTANCE_PROMPT = "Ik vertel waar ik nu werk en wat ik doe.";
 
 export const ACQUAINTANCE_QUESTION = "Waar werk je nu en wat doe je?";
 
@@ -31,7 +35,7 @@ export function recruiterQuestion(text: string): string {
 }
 
 export function strangerPrompt(name: string): string {
-  return `${name}. Vraag gerust naar werk, opleiding of contact.`;
+  return `Hoi, ik ben ${name}. Waar kan ik je mee helpen?`;
 }
 
 export function givenName(fullName: string): string {
@@ -44,28 +48,28 @@ export function visitorDoors(fullName: string): readonly DoorOpening[] {
   return [
     {
       id: "recruiter",
-      label: "Ik zoek iemand",
-      hint: "Recruiter",
-      line: "Zeg de stack. Ik zeg of die erin zit.",
+      label: "Ik zoek een developer",
+      hint: "Voor een rol",
+      line: "Noem de vaardigheden. Ik zeg of ze in het profiel staan.",
       prompt: RECRUITER_PROMPT,
       placeholder: RECRUITER_PLACEHOLDER,
     },
     {
       id: "acquaintance",
-      label: `Ik ken ${name}`,
-      hint: "Even bijpraten",
-      line: "Waar ik nu werk, en wat ik doe.",
+      label: `Ik ken ${name} al`,
+      hint: "Bijpraten",
+      line: "Vraag waar ik nu werk en wat ik doe.",
       prompt: ACQUAINTANCE_PROMPT,
-      placeholder: "Vraag gerust verder",
+      placeholder: "Stel gerust nog een vraag",
       question: ACQUAINTANCE_QUESTION,
     },
     {
       id: "stranger",
-      label: "Ik liep binnen",
+      label: "Ik kijk rond",
       hint: "Eerste indruk",
-      line: "Eén blik. Dan ken je me.",
+      line: "Lees een korte groet en stel daarna zelf een vraag.",
       prompt: strangerPrompt(name),
-      placeholder: "Vraag gerust iets",
+      placeholder: "Typ je vraag",
     },
   ];
 }

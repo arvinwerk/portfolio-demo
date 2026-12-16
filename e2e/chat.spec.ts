@@ -11,6 +11,8 @@ import {
   RECRUITER_PLACEHOLDER,
   RECRUITER_PROMPT,
   STREAM_HEADERS,
+  WINDOW_INTRO,
+  WINDOW_TITLE,
   strangerPrompt,
   streamError,
 } from "./helpers/chat";
@@ -42,87 +44,74 @@ test.describe("venster", () => {
     await gotoPortfolio(page);
   });
 
-  test("opent op drie deuren en sluit via knop, escape en de ronde knop", async ({ page }) => {
-    const opener = page.getByRole("button", { name: "Chat openen" });
-    await expect(opener).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("button", { name: "Chat", exact: true })).toBeHidden();
+  test("opent meteen met een vraag en sluit via knop, escape en de ronde knop", async ({ page }) => {
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute("aria-modal", "false");
+    await expect(dialog.getByRole("heading", { name: WINDOW_TITLE })).toBeVisible();
+    await expect(dialog.getByText(WINDOW_INTRO)).toBeVisible();
+    await expect(dialog.getByText(strangerPrompt(firstName), { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeVisible();
+    const greeting = await dialog.getByText(strangerPrompt(firstName), { exact: true }).boundingBox();
+    const windowBox = await dialog.boundingBox();
+    expect(greeting).not.toBeNull();
+    expect(windowBox).not.toBeNull();
+    expect(greeting!.y).toBeGreaterThanOrEqual(windowBox!.y);
+    expect(greeting!.y + greeting!.height).toBeLessThanOrEqual(windowBox!.y + windowBox!.height + 1);
+    await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: `Ik ken ${firstName} al` })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Ik kijk rond" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Chat sluiten" })).toHaveAttribute("aria-expanded", "true");
 
-    await opener.click();
-    const dialog = page.getByRole("dialog", { name: "Chat" });
-    await expect(dialog).toHaveAttribute("aria-modal", "true");
-    await expect(dialog.getByRole("heading", { name: "Chat" })).toBeVisible();
-    await expect(dialog.getByText("Het model antwoordt vanuit het demoprofiel.")).toBeVisible();
-    await expect(dialog.getByText("Hoe kom je hier binnen?")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Ik zoek iemand" })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: `Ik ken ${firstName}` })).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Ik liep binnen" })).toBeVisible();
-    await expect(dialog.getByRole("textbox", { name: "Bericht" })).toHaveCount(0);
-
-    await dialog.getByRole("button", { name: "Ik zoek iemand" }).click();
+    await dialog.getByRole("button", { name: "Ik zoek een developer" }).click();
     await expect(dialog.getByText(RECRUITER_PROMPT, { exact: true })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Bericht" })).toHaveAttribute("placeholder", RECRUITER_PLACEHOLDER);
-    await expect(page.getByRole("button", { name: "Chat sluiten" })).toHaveAttribute("aria-expanded", "true");
 
     await dialog.getByRole("button", { name: "Sluiten" }).click();
     await expect(dialog).toBeHidden();
+    await expect(page.getByText("Stel een vraag over dit profiel.")).toBeVisible();
 
     await openChat(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    await opener.click();
+    await page.getByRole("button", { name: "Chat openen" }).click();
     await page.getByRole("button", { name: "Chat sluiten" }).click();
     await expect(page.getByRole("button", { name: "Chat openen" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("de poster bedekt de pagina en het gesprek blijft groot erboven", async ({ page }) => {
+  test("het venster blijft in de hoek en bedekt de pagina niet", async ({ page }) => {
     const doors = visitorDoors(portfolio.personal.fullName);
-    const opener = page.getByRole("button", { name: "Chat openen" });
-    await opener.click();
-
-    const dialog = page.getByRole("dialog", { name: "Chat" });
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
     const viewport = page.viewportSize();
     expect(viewport).not.toBeNull();
     await expect(dialog).toBeVisible();
-    const posterBox = await dialog.boundingBox();
-    expect(posterBox).not.toBeNull();
-    expect(posterBox!.x).toBeLessThanOrEqual(1);
-    expect(posterBox!.y).toBeLessThanOrEqual(1);
-    expect(posterBox!.width).toBeGreaterThanOrEqual(viewport!.width - 1);
-    expect(posterBox!.height).toBeGreaterThanOrEqual(viewport!.height - 1);
-
-    for (const [index, door] of doors.entries()) {
-      await expect(dialog.getByText(door.line, { exact: true })).toBeVisible();
-      await expect(dialog.getByText(String(index + 1).padStart(2, "0"), { exact: true })).toBeVisible();
-    }
-    await expect(page.getByRole("button", { name: "Chat sluiten" })).toBeHidden();
-    await expect.poll(() => page.evaluate(() => document.body.style.position)).toBe("fixed");
+    const box = await dialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThan(viewport!.width - 24);
+    expect(box!.height).toBeLessThan(viewport!.height - 24);
+    expect(box!.x).toBeGreaterThan(8);
+    await expect(page.locator("div.bg-ink\\/60")).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.body.style.position)).toBe("");
     expect(await page.evaluate(() => {
       window.scrollTo({ top: 600, behavior: "instant" });
       return window.scrollY;
-    })).toBe(0);
+    })).toBeGreaterThan(100);
 
-    await dialog.getByRole("button", { name: doors[0]?.label ?? "Ik zoek iemand" }).click();
-    const conversation = await dialog.boundingBox();
-    expect(conversation).not.toBeNull();
-    expect(conversation!.width).toBeLessThan(viewport!.width - 40);
-    expect(conversation!.height).toBeGreaterThan(viewport!.height * 0.7);
-    const veil = page.locator("div.bg-ink\\/60");
-    await expect(veil).toHaveCount(1);
-    const veilBox = await veil.boundingBox();
-    expect(veilBox).not.toBeNull();
-    expect(veilBox!.width).toBeGreaterThanOrEqual(viewport!.width - 1);
-    expect(veilBox!.height).toBeGreaterThanOrEqual(viewport!.height - 1);
-    await expect(page.getByRole("button", { name: "Chat sluiten" })).toBeVisible();
+    for (const door of doors) {
+      await expect(dialog.getByRole("button", { name: door.label })).toBeVisible();
+      await expect(dialog.getByText(door.line, { exact: true })).toHaveCount(door.id === "stranger" ? 1 : 0);
+    }
 
-    await dialog.getByRole("button", { name: "Andere ingang" }).click();
-    const returned = await dialog.boundingBox();
-    expect(returned!.width).toBeGreaterThanOrEqual(viewport!.width - 1);
-    await expect(dialog.getByText(doors[2]?.line ?? "", { exact: true })).toBeVisible();
+    await dialog.getByRole("button", { name: doors[0]?.label ?? "Ik zoek een developer" }).click();
+    await expect(dialog.getByText(doors[0]?.line ?? "", { exact: true })).toBeVisible();
+    const afterChoice = await dialog.boundingBox();
+    expect(afterChoice).not.toBeNull();
+    expect(afterChoice!.width).toBeLessThan(viewport!.width - 24);
+    expect(afterChoice!.height).toBeLessThan(viewport!.height - 24);
 
     await dialog.getByRole("button", { name: "Sluiten" }).click();
     await expect(dialog).toBeHidden();
-    await expect.poll(() => page.evaluate(() => document.body.style.position)).toBe("");
     expect(await page.evaluate(() => {
       window.scrollTo({ top: 600, behavior: "instant" });
       return window.scrollY;
@@ -140,9 +129,8 @@ test.describe("venster", () => {
       });
     });
 
-    await page.getByRole("button", { name: "Chat openen" }).click();
-    const dialog = page.getByRole("dialog", { name: "Chat" });
-    await dialog.getByRole("button", { name: `Ik ken ${firstName}` }).click();
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
+    await dialog.getByRole("button", { name: `Ik ken ${firstName} al` }).click();
 
     await expect(dialog.getByText(ACQUAINTANCE_PROMPT, { exact: true })).toBeVisible();
     await expect(dialog.getByText(ACQUAINTANCE_QUESTION, { exact: true })).toBeVisible();
@@ -162,9 +150,8 @@ test.describe("venster", () => {
       });
     });
 
-    await page.getByRole("button", { name: "Chat openen" }).click();
-    const dialog = page.getByRole("dialog", { name: "Chat" });
-    await dialog.getByRole("button", { name: "Ik zoek iemand" }).click();
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
+    await dialog.getByRole("button", { name: "Ik zoek een developer" }).click();
     await sendChat(dialog, "Angular");
 
     await expect(dialog.getByText("Kun je ook Angular?", { exact: true })).toBeVisible();
@@ -172,14 +159,23 @@ test.describe("venster", () => {
     expect(postedTexts(bodies[0] ?? {})).toEqual(["Kun je ook Angular?"]);
   });
 
-  test("een onbekende krijgt een eerste indruk zonder verzoek", async ({ page }) => {
-    await page.getByRole("button", { name: "Chat openen" }).click();
-    const dialog = page.getByRole("dialog", { name: "Chat" });
+  test("een bezoeker kan meteen een vraag typen zonder extra keuze", async ({ page }) => {
+    await mockChat(page, async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: STREAM_HEADERS,
+        body: assistantText("Ik ben een frontend developer."),
+      });
+    });
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
 
     await expectNoRequest(page, async () => {
-      await dialog.getByRole("button", { name: "Ik liep binnen" }).click();
       await expect(dialog.getByText(strangerPrompt(firstName))).toBeVisible();
     });
+
+    await sendChat(dialog, "Wie ben je?");
+    await expect(dialog.getByText("Wie ben je?", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Ik ben een frontend developer.", { exact: true })).toBeVisible();
   });
 
   test("een leeg of wit bericht gaat niet naar de server", async ({ page }) => {
@@ -354,31 +350,37 @@ test.describe("venster", () => {
 test.describe("onder de sm-grens", () => {
   test.use({ viewport: { width: 639, height: 844 } });
 
-  test("de poster bedekt ook het smalle scherm", async ({ page }) => {
+  test("het venster blijft in beeld en bedekt het smalle scherm niet", async ({ page }) => {
     await gotoPortfolio(page);
-    await page.getByRole("button", { name: "Chat", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Chat" });
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
     const viewport = page.viewportSize();
     const box = await dialog.boundingBox();
     expect(viewport).not.toBeNull();
     expect(box).not.toBeNull();
-    expect(box!.width).toBeGreaterThanOrEqual(viewport!.width - 1);
-    expect(box!.height).toBeGreaterThanOrEqual(viewport!.height - 1);
-    await expect(dialog.getByText("Eén blik. Dan ken je me.", { exact: true })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => document.body.style.position)).toBe("fixed");
+    expect(box!.width).toBeLessThan(viewport!.width);
+    expect(box!.height).toBeLessThan(viewport!.height);
+    await expect(dialog.getByText(strangerPrompt(firstName), { exact: true })).toBeVisible();
+    const greeting = await dialog.getByText(strangerPrompt(firstName), { exact: true }).boundingBox();
+    const windowBox = await dialog.boundingBox();
+    expect(greeting).not.toBeNull();
+    expect(windowBox).not.toBeNull();
+    expect(greeting!.y).toBeGreaterThanOrEqual(windowBox!.y - 1);
+    expect(greeting!.y + greeting!.height).toBeLessThanOrEqual(windowBox!.y + windowBox!.height + 1);
+    await expect.poll(() => page.evaluate(() => document.body.style.position)).toBe("");
   });
 
-  test("de kop opent de chat en de ronde knop is weg", async ({ page }) => {
+  test("de kop opent de chat opnieuw en de ronde knop blijft bereikbaar", async ({ page }) => {
     await gotoPortfolio(page);
-    await expect(page.getByRole("button", { name: "Chat openen" })).toBeHidden();
-    const header = page.getByRole("button", { name: "Chat", exact: true });
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Sluiten" }).click();
+    await expect(dialog).toBeHidden();
+
+    const header = page.getByRole("button", { name: "Stel een vraag", exact: true });
     await expect(header).toBeVisible();
     await header.click();
-    const dialog = page.getByRole("dialog", { name: "Chat" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Ik liep binnen" }).click();
     await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeFocused();
-    await expect(dialog).toBeVisible();
 
     const box = await dialog.boundingBox();
     expect(box).not.toBeNull();
@@ -389,6 +391,7 @@ test.describe("onder de sm-grens", () => {
     await expect(dialog.getByText("Zet AI_MODEL en AI_API_KEY.", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Chat openen" })).toBeVisible();
   });
 });
 
@@ -397,8 +400,10 @@ test.describe("vanaf de sm-grens", () => {
 
   test("de ronde knop neemt het over van de kop", async ({ page }) => {
     await gotoPortfolio(page);
-    await expect(page.getByRole("button", { name: "Chat", exact: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Stel een vraag", exact: true })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: WINDOW_TITLE })).toBeVisible();
+    await page.getByRole("button", { name: "Sluiten", exact: true }).click();
     await openChat(page);
-    await expect(page.getByRole("dialog", { name: "Chat" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: WINDOW_TITLE })).toBeVisible();
   });
 });
