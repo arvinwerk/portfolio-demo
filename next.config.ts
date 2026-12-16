@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
     "/": ["./content/**/*"],
     "/api/chat": ["./content/**/*"],
   },
+  experimental: {
+    agentUpgrade: "security",
+  },
 };
 
 export default nextConfig;
