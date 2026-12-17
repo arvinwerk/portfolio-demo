@@ -119,6 +119,7 @@ describe("createLocalQwenSession", () => {
     expect(prompt).toContain(MISSING_FACT);
     expect(prompt).not.toContain("test-sleutel");
     expect(prompt).not.toContain("Ja. Angular staat bij de vaardigheden.");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
 
     vi.unstubAllGlobals();
   });

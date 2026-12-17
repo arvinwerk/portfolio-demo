@@ -8,7 +8,7 @@ import type { TranscriptTurn } from "../domain/conversation";
 import type { ProfileKnowledge } from "../domain/profile-knowledge";
 import { recruiterBriefing } from "../domain/recruiter-briefing";
 
-const MODEL_TIMEOUT_MS = 25_000;
+const MODEL_TIMEOUT_MS = 70_000;
 
 export function createLocalQwenSession(config: AssistantCredentials, knowledge: ProfileKnowledge, now: Date) {
   // De sleutel ondertekent het transcript. Het model krijgt hem niet.

@@ -1,5 +1,5 @@
 # Lokaal model naast de site. De chat stuurt het gesprek hierheen, met de feiten uit content/rag/recruiter.txt.
-# qwen2.5:3b valt onder de Qwen Research Licence. qwen2.5:1.5b en qwen2.5:7b zijn Apache-2.0.
-FROM qwen2.5:3b
+# qwen2.5:0.5b is Apache-2.0. Op de VPS (1 CPU, minder dan 1 GB RAM) komen 1.5B en 3B niet tot een antwoord.
+FROM qwen2.5:0.5b
 PARAMETER num_ctx 4096
 PARAMETER temperature 0.2
