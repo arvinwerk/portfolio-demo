@@ -11,6 +11,8 @@ import {
   RECRUITER_PLACEHOLDER,
   RECRUITER_PROMPT,
   STREAM_HEADERS,
+  WAIT_PLACEHOLDER,
+  WAIT_REPLY,
   WINDOW_INTRO,
   WINDOW_TITLE,
   strangerPrompt,
@@ -66,6 +68,9 @@ test.describe("venster", () => {
     await dialog.getByRole("button", { name: "Ik zoek een developer" }).click();
     await expect(dialog.getByText(RECRUITER_PROMPT, { exact: true })).toBeVisible();
     await expect(dialog.getByRole("textbox", { name: "Bericht" })).toHaveAttribute("placeholder", RECRUITER_PLACEHOLDER);
+    await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toHaveCount(0);
+    await expect(dialog.getByText("Hoe wil je beginnen?")).toHaveCount(0);
+    await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeFocused();
 
     await dialog.getByRole("button", { name: "Sluiten" }).click();
     await expect(dialog).toBeHidden();
@@ -105,6 +110,7 @@ test.describe("venster", () => {
 
     await dialog.getByRole("button", { name: doors[0]?.label ?? "Ik zoek een developer" }).click();
     await expect(dialog.getByText(doors[0]?.line ?? "", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: doors[0]?.label ?? "Ik zoek een developer" })).toHaveCount(0);
     const afterChoice = await dialog.boundingBox();
     expect(afterChoice).not.toBeNull();
     expect(afterChoice!.width).toBeLessThan(viewport!.width - 24);
@@ -136,6 +142,7 @@ test.describe("venster", () => {
     await expect(dialog.getByText(ACQUAINTANCE_QUESTION, { exact: true })).toBeVisible();
     await expect(dialog.getByText(ACQUAINTANCE_QUESTION, { exact: true })).toHaveClass(/ml-auto/);
     await expect(dialog.getByText("Ik werk sinds 2023 onder de naam Atelier Linden.", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: `Ik ken ${firstName} al` })).toHaveCount(0);
     expect(postedTexts(bodies[0] ?? {})).toEqual([ACQUAINTANCE_QUESTION]);
   });
 
@@ -176,6 +183,50 @@ test.describe("venster", () => {
     await sendChat(dialog, "Wie ben je?");
     await expect(dialog.getByText("Wie ben je?", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Ik ben een frontend developer.", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toHaveCount(0);
+    await expect(dialog.getByText("Hoe wil je beginnen?")).toHaveCount(0);
+  });
+
+  test("een startkeuze maakt de volgende stap zichtbaar", async ({ page }) => {
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
+    await dialog.getByRole("button", { name: "Ik zoek een developer" }).click();
+
+    await expect(dialog.getByText(RECRUITER_PROMPT, { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Noem de vaardigheden. Ik zeg of ze in het profiel staan.", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: `Ik ken ${firstName} al` })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Ik kijk rond" })).toHaveCount(0);
+    await expect(dialog.getByText("Hoe wil je beginnen?")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Opnieuw beginnen" })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeFocused();
+
+    await dialog.getByRole("button", { name: "Opnieuw beginnen" }).click();
+    await expect(dialog.getByText(strangerPrompt(firstName), { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toBeVisible();
+  });
+
+  test("tijdens het wachten blijft de vraag in beeld met een bezig-bubbel", async ({ page }) => {
+    await mockChat(page, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.fulfill({
+        status: 200,
+        headers: STREAM_HEADERS,
+        body: assistantText("Ik ben een frontend developer."),
+      });
+    });
+    const dialog = await openChat(page);
+    await sendChat(dialog, "Wie ben je?");
+
+    await expect(dialog.getByText("Wie ben je?", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(WAIT_REPLY, { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Stop" })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "Bericht" })).toBeDisabled();
+    await expect(dialog.getByRole("textbox", { name: "Bericht" })).toHaveAttribute("placeholder", WAIT_PLACEHOLDER);
+    await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toHaveCount(0);
+
+    await expect(dialog.getByText("Ik ben een frontend developer.", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(WAIT_REPLY)).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Verstuur" })).toBeVisible();
   });
 
   test("een leeg of wit bericht gaat niet naar de server", async ({ page }) => {
@@ -332,15 +383,16 @@ test.describe("venster", () => {
     const stop = dialog.getByRole("button", { name: "Stop" });
     await expect(stop).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Verstuur" })).toHaveCount(0);
-    await field.fill("nog een");
+    await expect(dialog.getByText(WAIT_REPLY, { exact: true })).toBeVisible();
+    await expect(field).toBeDisabled();
+    await expect(field).toHaveAttribute("placeholder", WAIT_PLACEHOLDER);
     await field.press("Enter");
-    await expect(field).toHaveValue("nog een");
     await stop.click();
     await finished;
     expect(calls).toBe(1);
-    await expect(field).toHaveValue("nog een");
+    await expect(field).toBeEnabled();
     await expect(dialog.getByText("Wie ben je?", { exact: true })).toBeVisible();
-    await expect(dialog.locator("p", { hasText: "nog een" })).toHaveCount(0);
+    await expect(dialog.getByText(WAIT_REPLY)).toHaveCount(0);
     await expect(dialog.getByText("Te laat.")).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Verstuur" })).toBeVisible();
     await expect(dialog.getByText("Zet AI_MODEL en AI_API_KEY.")).toHaveCount(0);
@@ -367,6 +419,37 @@ test.describe("onder de sm-grens", () => {
     expect(greeting!.y).toBeGreaterThanOrEqual(windowBox!.y - 1);
     expect(greeting!.y + greeting!.height).toBeLessThanOrEqual(windowBox!.y + windowBox!.height + 1);
     await expect.poll(() => page.evaluate(() => document.body.style.position)).toBe("");
+  });
+
+  test("tijdens het wachten blijven de vraag en de bezig-bubbel in beeld", async ({ page }) => {
+    await mockChat(page, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      await route.fulfill({
+        status: 200,
+        headers: STREAM_HEADERS,
+        body: assistantText("Ik ben een frontend developer."),
+      });
+    });
+    await gotoPortfolio(page);
+    const dialog = page.getByRole("dialog", { name: WINDOW_TITLE });
+    await sendChat(dialog, "Wie ben je?");
+
+    const question = dialog.getByText("Wie ben je?", { exact: true });
+    const waiting = dialog.getByText(WAIT_REPLY, { exact: true });
+    await expect(question).toBeVisible();
+    await expect(waiting).toBeVisible();
+    const windowBox = await dialog.boundingBox();
+    const questionBox = await question.boundingBox();
+    const waitingBox = await waiting.boundingBox();
+    expect(windowBox).not.toBeNull();
+    expect(questionBox).not.toBeNull();
+    expect(waitingBox).not.toBeNull();
+    expect(questionBox!.y).toBeGreaterThanOrEqual(windowBox!.y);
+    expect(waitingBox!.y + waitingBox!.height).toBeLessThanOrEqual(windowBox!.y + windowBox!.height + 1);
+    await expect(dialog.getByRole("button", { name: "Ik kijk rond" })).toHaveCount(0);
+
+    await expect(dialog.getByText("Ik ben een frontend developer.", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Ik ben een frontend developer.", { exact: true })).toBeVisible();
   });
 
   test("de kop opent de chat opnieuw en de ronde knop blijft bereikbaar", async ({ page }) => {

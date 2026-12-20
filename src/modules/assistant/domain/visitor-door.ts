@@ -16,6 +16,10 @@ export const WINDOW_INTRO = "Antwoorden gaan over dit demoprofiel.";
 
 export const DOOR_QUESTION = "Hoe wil je beginnen?";
 
+export const WAIT_REPLY = "Ik zoek het antwoord.";
+
+export const WAIT_PLACEHOLDER = "Even geduld…";
+
 export const RECRUITER_PROMPT = "Welke vaardigheden of welk soort werk zoek je?";
 
 export const RECRUITER_PLACEHOLDER = "Bijvoorbeeld Angular";
