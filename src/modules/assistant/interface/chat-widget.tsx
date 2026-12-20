@@ -5,6 +5,8 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import {
   DOOR_QUESTION,
+  WAIT_PLACEHOLDER,
+  WAIT_REPLY,
   WINDOW_INTRO,
   WINDOW_TITLE,
   recruiterQuestion,
@@ -17,6 +19,7 @@ import { readableChatError } from "./client-error";
 export function ChatWidget({ name = "Noor Linden" }: { name?: string }) {
   const [open, setOpen] = useState(true);
   const [door, setDoor] = useState<VisitorDoor>("stranger");
+  const [started, setStarted] = useState(false);
   const [focusInput, setFocusInput] = useState(false);
   const [input, setInput] = useState("");
   const titleId = useId();
@@ -57,11 +60,11 @@ export function ChatWidget({ name = "Noor Linden" }: { name?: string }) {
 
   useEffect(() => {
     const list = listRef.current;
-    if (!list || messages.length === 0) {
+    if (!list || (messages.length === 0 && !busy)) {
       return;
     }
     list.scrollTop = list.scrollHeight;
-  }, [messages, open, status, door]);
+  }, [messages, open, status, door, busy, started]);
 
   useEffect(() => {
     const openChat = () => {
@@ -114,6 +117,7 @@ export function ChatWidget({ name = "Noor Linden" }: { name?: string }) {
       return;
     }
     setDoor(id);
+    setStarted(true);
     setInput("");
     if (busy) {
       void stop();
@@ -130,6 +134,7 @@ export function ChatWidget({ name = "Noor Linden" }: { name?: string }) {
       void stop();
     }
     setDoor("stranger");
+    setStarted(false);
     setInput("");
     setMessages([]);
     setFocusInput(true);
@@ -142,6 +147,7 @@ export function ChatWidget({ name = "Noor Linden" }: { name?: string }) {
       return;
     }
     sendMessage({ text: door === "recruiter" ? recruiterQuestion(text) : text });
+    setStarted(true);
     setInput("");
   }
 
@@ -170,14 +176,15 @@ export function ChatWidget({ name = "Noor Linden" }: { name?: string }) {
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
+          aria-busy={busy}
         >
           <Conversation
             titleId={titleId}
             opening={opening}
             doors={doors}
+            started={started}
             messages={messages}
             busy={busy}
-            status={status}
             error={error?.message}
             input={input}
             inputRef={inputRef}
@@ -227,9 +234,9 @@ function Conversation({
   titleId,
   opening,
   doors,
+  started,
   messages,
   busy,
-  status,
   error,
   input,
   inputRef,
@@ -245,9 +252,9 @@ function Conversation({
   titleId: string;
   opening: DoorOpening;
   doors: readonly DoorOpening[];
+  started: boolean;
   messages: UIMessage[];
   busy: boolean;
-  status: string;
   error: string | undefined;
   input: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -260,6 +267,10 @@ function Conversation({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onStop: () => void;
 }) {
+  const showDoors = !started && messages.length === 0 && !busy;
+  const showReset = started || messages.length > 0;
+  const waiting = waitingForAnswer(messages, busy);
+
   return (
     <>
       <header className="flex items-start justify-between gap-3 bg-primary px-5 py-4 text-white">
@@ -278,29 +289,34 @@ function Conversation({
         {messages.map((message) => (
           <Message key={message.id} message={message} busy={busy} last={message.id === messages.at(-1)?.id} />
         ))}
-        <div>
-          <p className="font-ui text-[11px] tracking-[0.18em] text-primary uppercase">{DOOR_QUESTION}</p>
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={DOOR_QUESTION}>
-            {doors.map((item) => {
-              const selected = item.id === opening.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={selected}
-                  className={`border px-3 py-1.5 text-left text-sm ${
-                    selected ? "border-primary bg-primary text-white" : "border-ink/20 bg-white text-ink"
-                  }`}
-                  onClick={() => onChoose(item.id)}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+        {waiting ? <WaitingReply /> : null}
+        {showDoors ? (
+          <div>
+            <p className="font-ui text-[11px] tracking-[0.18em] text-primary uppercase">{DOOR_QUESTION}</p>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={DOOR_QUESTION}>
+              {doors.map((item) => {
+                const selected = item.id === opening.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={selected}
+                    className={`border px-3 py-1.5 text-left text-sm ${
+                      selected ? "border-primary bg-primary text-white" : "border-ink/20 bg-white text-ink"
+                    }`}
+                    onClick={() => onChoose(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-sm text-muted">{opening.line}</p>
           </div>
-          <p className="mt-2 text-sm text-muted">{opening.line}</p>
-        </div>
-        {messages.length > 0 ? (
+        ) : messages.length === 0 ? (
+          <p className="text-sm text-muted">{opening.line}</p>
+        ) : null}
+        {showReset ? (
           <div className="flex items-center justify-between gap-3">
             <p className="font-ui text-[11px] tracking-[0.18em] text-primary uppercase">{opening.hint}</p>
             <button type="button" className="border border-ink/20 px-3 py-1 text-xs tracking-[0.12em] uppercase" onClick={onReset}>
@@ -310,9 +326,6 @@ function Conversation({
         ) : null}
         <div ref={endRef} />
       </div>
-      <p className="sr-only" aria-live="polite">
-        {status === "streaming" ? "Het antwoord komt binnen." : ""}
-      </p>
       {error ? <p className="px-5 py-2 text-sm text-primary">{error}</p> : null}
       <form className="flex items-end gap-2 border-t border-ink/10 p-4" onSubmit={onSubmit}>
         <label className="sr-only" htmlFor="chat-bericht">
@@ -323,8 +336,13 @@ function Conversation({
           ref={inputRef}
           rows={2}
           value={input}
-          placeholder={opening.placeholder}
-          className="min-h-14 min-w-0 flex-1 resize-none border-2 border-ink/15 px-3 py-2 text-ink outline-none focus:border-primary"
+          disabled={busy}
+          placeholder={busy ? WAIT_PLACEHOLDER : opening.placeholder}
+          className={`min-h-14 min-w-0 flex-1 resize-none border-2 px-3 py-2 outline-none ${
+            busy
+              ? "border-ink/10 bg-ink/5 text-muted"
+              : "border-ink/15 text-ink focus:border-primary"
+          }`}
           onChange={(event) => onInput(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
@@ -349,6 +367,30 @@ function Conversation({
         )}
       </form>
     </>
+  );
+}
+
+function waitingForAnswer(messages: UIMessage[], busy: boolean): boolean {
+  if (!busy) {
+    return false;
+  }
+  const last = messages.at(-1);
+  if (!last || last.role === "user") {
+    return true;
+  }
+  return last.parts.every((part) => part.type !== "text" || part.text.length === 0);
+}
+
+function WaitingReply() {
+  return (
+    <div className="max-w-[85%] bg-white px-3 py-2 text-ink shadow-material" aria-live="polite">
+      <p>{WAIT_REPLY}</p>
+      <span className="mt-2 flex gap-1" aria-hidden="true">
+        <span className="chat-wait-dot h-1.5 w-1.5 rounded-full bg-primary" />
+        <span className="chat-wait-dot h-1.5 w-1.5 rounded-full bg-primary" />
+        <span className="chat-wait-dot h-1.5 w-1.5 rounded-full bg-primary" />
+      </span>
+    </div>
   );
 }
 

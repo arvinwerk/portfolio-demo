@@ -4,6 +4,8 @@ import {
   ACQUAINTANCE_QUESTION,
   DOOR_QUESTION,
   RECRUITER_PROMPT,
+  WAIT_PLACEHOLDER,
+  WAIT_REPLY,
   WINDOW_INTRO,
   WINDOW_TITLE,
   givenName,
@@ -31,6 +33,8 @@ describe("visitorDoors", () => {
     expect(WINDOW_TITLE).toBe("Stel een vraag");
     expect(WINDOW_INTRO).toBe("Antwoorden gaan over dit demoprofiel.");
     expect(DOOR_QUESTION).toBe("Hoe wil je beginnen?");
+    expect(WAIT_REPLY).toBe("Ik zoek het antwoord.");
+    expect(WAIT_PLACEHOLDER).toBe("Even geduld…");
   });
 
   it("geeft een recruiter de voorzet en wacht op het antwoord", () => {
