@@ -14,6 +14,7 @@ const facts: RecruiterFacts = {
   interfacesSince: parseIsoDate("2015-08-03"),
   currentWork: "sinds 2023 onder de naam Atelier Linden",
   skills: ["TypeScript", "JavaScript", "Toegankelijkheid", "Angular", "React", "Next.js", "Laravel", "Node.js", "Testen"],
+  employers: [{ name: "Atelier Linden", period: "sinds 2023", role: "frontend developer" }],
   projects: [
     { client: "Festival Noordlicht", title: "Lichtarrangementen", stack: ["Angular", "TypeScript"] },
     { client: "Circuit Meridiaan", title: "Baan VIP", stack: ["Angular", "Laravel"] },
@@ -39,6 +40,7 @@ describe("recruiterBriefing", () => {
     expect(text).toContain("Interfaces sinds: 3 augustus 2015");
     expect(text).toContain("Jaren interfaces: 11");
     expect(text).toContain("Werk nu: sinds 2023 onder de naam Atelier Linden");
+    expect(text).toContain("Atelier Linden, sinds 2023. frontend developer.");
     expect(text).toContain(
       "Vaardigheden: TypeScript, JavaScript, Toegankelijkheid, Angular, React, Next.js, Laravel, Node.js, Testen",
     );

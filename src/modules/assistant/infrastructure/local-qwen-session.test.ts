@@ -20,6 +20,7 @@ const facts: RecruiterFacts = {
   interfacesSince: parseIsoDate("2015-08-03"),
   currentWork: "sinds 2023 onder de naam Atelier Linden",
   skills: ["TypeScript", "Angular", "Laravel"],
+  employers: [{ name: "Atelier Linden", period: "sinds 2023", role: "frontend developer" }],
   projects: [
     { client: "Festival Noordlicht", title: "Lichtarrangementen", stack: ["Angular", "TypeScript"] },
     { client: "Circuit Meridiaan", title: "Baan VIP", stack: ["Angular", "Laravel"] },
@@ -116,10 +117,24 @@ describe("createLocalQwenSession", () => {
     expect(prompt).toContain("Festival Noordlicht, Lichtarrangementen. Stack: Angular, TypeScript.");
     expect(prompt).toContain("Circuit Meridiaan, Baan VIP. Stack: Angular, Laravel.");
     expect(prompt).toContain("Haven & Co, content-API. Stack: Laravel.");
+    expect(prompt).toContain("Atelier Linden, sinds 2023. frontend developer.");
     expect(prompt).toContain(MISSING_FACT);
     expect(prompt).not.toContain("test-sleutel");
     expect(prompt).not.toContain("Ja. Angular staat bij de vaardigheden.");
     expect(init.signal).toBeInstanceOf(AbortSignal);
+
+    vi.unstubAllGlobals();
+  });
+
+  it("beantwoordt een vraag naar werkplekken uit het blad, zonder het model", async () => {
+    const fetchMock = vi.fn(async () => modelResponse("Ja, ik ben een frontend developer."));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const session = createLocalQwenSession(credentials, knowledge, now);
+    const { stream } = await session.stream([{ id: "1", role: "user", text: "waar heb je gewerkt" }]);
+
+    expect(await spoken(stream)).toBe("Ik werk sinds 2023 bij Atelier Linden, als frontend developer.");
+    expect(fetchMock).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();
   });

@@ -120,6 +120,24 @@ describe("POST /api/chat", () => {
     expect(new Headers(init.headers).get("authorization")).toBeNull();
   });
 
+  it("beantwoordt waar heb je gewerkt uit de werkgevers op het blad", async () => {
+    vi.stubEnv("AI_MODEL", "test-model");
+    vi.stubEnv("AI_API_KEY", "test-sleutel");
+    fetchMock.mockImplementation(async () => modelResponse("Ja, ik ben een Full stack developer."));
+
+    const response = await post({
+      messages: [{ id: "1", role: "user", parts: [{ type: "text", text: "waar heb je gewerkt" }] }],
+    });
+
+    expect(response.status).toBe(200);
+    const answer = await spokenText();
+    expect(answer).toContain("Van Meijel Automatisering");
+    expect(answer).toContain("Achmea");
+    expect(answer).toContain("Webavance");
+    expect(answer).not.toContain("Ja, ik ben een Full stack developer.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("stuurt een verzonnen assistentantwoord niet het profiel in", async () => {
     vi.stubEnv("AI_MODEL", "test-model");
     vi.stubEnv("AI_API_KEY", "test-sleutel");

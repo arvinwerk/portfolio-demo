@@ -205,6 +205,27 @@ test.describe("venster", () => {
     await expect(dialog.getByRole("button", { name: "Ik zoek een developer" })).toBeVisible();
   });
 
+  test("waar heb je gewerkt toont de werkgevers uit het profiel", async ({ page }) => {
+    const answer =
+      "Ik werk sinds januari 2025 bij Van Meijel Automatisering, als senior Angular developer aan Metacom Calculatie. Daarvoor zat ik bij Achmea, van oktober 2023 tot januari 2025, als lead frontend bij FBTO in Leeuwarden. Daarvoor zat ik bij Webavance, van maart 2013 tot oktober 2023, als Full Stack Developer voor opdrachtgevers als Ziggo, Sanoma, We-Invite en Meander.";
+    await mockChat(page, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await route.fulfill({
+        status: 200,
+        headers: STREAM_HEADERS,
+        body: assistantText(answer),
+      });
+    });
+    const dialog = await openChat(page);
+    await sendChat(dialog, "waar heb je gewerkt");
+
+    await expect(dialog.getByText("waar heb je gewerkt", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(WAIT_REPLY, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(answer, { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Ja, ik ben een Full stack developer.")).toHaveCount(0);
+    await expect(dialog.getByText(WAIT_REPLY)).toHaveCount(0);
+  });
+
   test("tijdens het wachten blijft de vraag in beeld met een bezig-bubbel", async ({ page }) => {
     await mockChat(page, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1_500));

@@ -1,12 +1,13 @@
 import "server-only";
 
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { streamText } from "ai";
+import { streamText, type TextStreamPart, type ToolSet } from "ai";
 import type { AssistantCredentials } from "../application/assistant-credentials";
 import { ASSISTANT_CHARTER } from "../domain/charter";
 import type { TranscriptTurn } from "../domain/conversation";
 import type { ProfileKnowledge } from "../domain/profile-knowledge";
 import { recruiterBriefing } from "../domain/recruiter-briefing";
+import { asksAboutWorkplaces, workHistoryAnswer } from "../domain/work-history";
 
 const MODEL_TIMEOUT_MS = 70_000;
 
@@ -19,7 +20,14 @@ export function createLocalQwenSession(config: AssistantCredentials, knowledge: 
 
   return {
     async stream(turns: TranscriptTurn[]) {
-      const briefing = recruiterBriefing(await knowledge.facts(), now);
+      const facts = await knowledge.facts();
+      const question = turns.at(-1)?.text ?? "";
+      const workplaces = asksAboutWorkplaces(question) ? workHistoryAnswer(facts.employers) : null;
+      if (workplaces) {
+        return { stream: spokenAnswer(workplaces) };
+      }
+
+      const briefing = recruiterBriefing(facts, now);
       const result = streamText({
         model,
         system: `${ASSISTANT_CHARTER}\n\n${briefing}`,
@@ -32,4 +40,17 @@ export function createLocalQwenSession(config: AssistantCredentials, knowledge: 
       return { stream: result.stream };
     },
   };
+}
+
+function spokenAnswer(text: string): ReadableStream<TextStreamPart<ToolSet>> {
+  const id = "antwoord";
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue({ type: "start" });
+      controller.enqueue({ type: "text-start", id });
+      controller.enqueue({ type: "text-delta", id, text });
+      controller.enqueue({ type: "text-end", id });
+      controller.close();
+    },
+  });
 }

@@ -92,6 +92,34 @@ describe("het modelantwoord in de stream", () => {
     expect(log).not.toContain("test-sleutel");
   });
 
+  it("zet de werkgevers uit het blad in de stream zonder het model", async () => {
+    const logDirectory = mkdtempSync(path.join(os.tmpdir(), "chat-log-"));
+    directories.push(logDirectory);
+    vi.stubEnv("AI_MODEL", "test-model");
+    vi.stubEnv("AI_API_KEY", "test-sleutel");
+    vi.stubEnv("AI_BASE_URL", "");
+    vi.stubEnv("CHAT_LOG_DIR", logDirectory);
+    const fetchMock = vi.fn(async () => modelResponse("Ja, ik ben een Full stack developer."));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await POST(
+      new Request("http://localhost/api/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          messages: [{ id: "1", role: "user", parts: [{ type: "text", text: "waar heb je gewerkt" }] }],
+        }),
+      }),
+    );
+
+    const text = await response.text();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(text).toContain("Van Meijel Automatisering");
+    expect(text).toContain("Achmea");
+    expect(text).toContain("Webavance");
+    expect(text).not.toContain("Ja, ik ben een Full stack developer.");
+    expect(text).not.toContain("test-sleutel");
+  });
+
   it("geeft de vaste zin als het model niet bereikbaar is", async () => {
     vi.stubEnv("AI_MODEL", "test-model");
     vi.stubEnv("AI_API_KEY", "test-sleutel");

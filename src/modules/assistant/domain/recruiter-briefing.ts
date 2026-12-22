@@ -22,6 +22,14 @@ export function recruiterBriefing(facts: RecruiterFacts, now: Date): string {
     `Interfaces sinds: ${formatDutchDate(facts.interfacesSince)}`,
     `Jaren interfaces: ${fullYearsBetween(now, facts.interfacesSince)}`,
     `Werk nu: ${facts.currentWork}`,
+  );
+  if (facts.employers.length > 0) {
+    lines.push("Werkgevers:");
+    for (const employer of facts.employers) {
+      lines.push(`${employer.name}, ${employer.period}. ${employer.role}.`);
+    }
+  }
+  lines.push(
     `Vaardigheden: ${facts.skills.join(", ")}`,
     "Projecten:",
     projects,

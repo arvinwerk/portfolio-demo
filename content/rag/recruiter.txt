@@ -4,6 +4,10 @@ rol: senior angular developer
 woonplaats: Oranjewoud, in de buurt van Heerenveen
 interfaces-sinds: 2009-01-01
 nu: sinds januari 2025 senior Angular developer bij Van Meijel Automatisering, aan Metacom Calculatie voor bouw en infra
+werkgever: Van Meijel Automatisering | sinds januari 2025 | senior Angular developer aan Metacom Calculatie
+werkgever: Achmea | oktober 2023 tot januari 2025 | lead frontend bij FBTO in Leeuwarden
+werkgever: Webavance | maart 2013 tot oktober 2023 | Full Stack Developer voor opdrachtgevers als Ziggo, Sanoma, We-Invite en Meander
+werkgever: One-stop-webshop | vanaf januari 2009 | front-end developer
 vaardigheid: PHP
 vaardigheid: Javascript
 vaardigheid: Typescript

@@ -1,5 +1,5 @@
 import { parseIsoDate } from "../domain/iso-date";
-import type { RecruiterFacts, RecruiterProject } from "../domain/recruiter-facts";
+import type { RecruiterEmployer, RecruiterFacts, RecruiterProject } from "../domain/recruiter-facts";
 
 export class RecruiterSheetError extends Error {
   constructor(message: string) {
@@ -19,6 +19,7 @@ type SheetKey = SingleKey | OptionalKey;
 export function parseRecruiterSheet(text: string): RecruiterFacts {
   const singles = new Map<SheetKey, string>();
   const skills: string[] = [];
+  const employers: RecruiterEmployer[] = [];
   const projects: RecruiterProject[] = [];
 
   for (const rawLine of text.split("\n")) {
@@ -40,6 +41,10 @@ export function parseRecruiterSheet(text: string): RecruiterFacts {
 
     if (key === "vaardigheid") {
       skills.push(value);
+      continue;
+    }
+    if (key === "werkgever") {
+      employers.push(parseEmployer(value));
       continue;
     }
     if (key === "project") {
@@ -73,10 +78,20 @@ export function parseRecruiterSheet(text: string): RecruiterFacts {
     interfacesSince: calendarDate(required(singles, "interfaces-sinds")),
     currentWork: required(singles, "nu"),
     skills,
+    employers,
     projects,
     contact: required(singles, "contact"),
     github: required(singles, "github"),
   };
+}
+
+function parseEmployer(value: string): RecruiterEmployer {
+  const parts = value.split("|").map((part) => part.trim());
+  if (parts.length !== 3 || parts.some((part) => part.length === 0)) {
+    throw new RecruiterSheetError("Een werkgeverregel in het recruiterblad is onvolledig.");
+  }
+
+  return { name: parts[0], period: parts[1], role: parts[2] };
 }
 
 function parseProject(value: string): RecruiterProject {

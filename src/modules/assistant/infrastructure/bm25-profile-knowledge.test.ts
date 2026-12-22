@@ -134,6 +134,7 @@ describe("createProfileKnowledge", () => {
     const facts = await createProfileKnowledge({ CONTENT_DIR: directory }).facts();
     expect(facts.residence).toBe("Oranjewoud, in de buurt van Heerenveen");
     expect(facts.projects.map((project) => project.client)).toContain("Van Meijel Automatisering");
+    expect(facts.employers.map((employer) => employer.name)).toContain("Webavance");
   });
 
   it("zegt het als het bestand ontbreekt, buiten de map wijst, of geen tekst is", async () => {

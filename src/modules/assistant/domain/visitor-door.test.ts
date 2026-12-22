@@ -33,7 +33,7 @@ describe("visitorDoors", () => {
     expect(WINDOW_TITLE).toBe("Stel een vraag");
     expect(WINDOW_INTRO).toBe("Antwoorden gaan over dit demoprofiel.");
     expect(DOOR_QUESTION).toBe("Hoe wil je beginnen?");
-    expect(WAIT_REPLY).toBe("Ik zoek het antwoord.");
+    expect(WAIT_REPLY).toBe("Ik denk even na.");
     expect(WAIT_PLACEHOLDER).toBe("Even geduld…");
   });
 
